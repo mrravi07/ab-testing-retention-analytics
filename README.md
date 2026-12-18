@@ -12,7 +12,7 @@
 </p>
 
 <p>
-  <a href="./ab-testing-retention-dashboard.pdf">
+  <a href="./doc/ab-testing-retention-dashboard.pdf">
     <img src="https://img.shields.io/badge/VIEW_8--PAGE_DASHBOARD_PDF-0284C7?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Dashboard PDF"/>
   </a>
   <a href="https://mrravi07.vercel.app">
@@ -117,7 +117,7 @@ Observing a higher order count in the Treatment variant is not enough to ship a 
 
 ## 8-Page Power BI Dashboard Suite
 
-> **Full Interactive Report Export:** [Open 8-Page Dashboard PDF](./ab-testing-retention-dashboard.pdf)
+> **Full Interactive Report Export:** [Open 8-Page Dashboard PDF](./doc/ab-testing-retention-dashboard.pdf)
 
 | Page | Dashboard View | Key Highlights |
 |---|---|---|
@@ -134,13 +134,13 @@ Observing a higher order count in the Treatment variant is not enough to ship a 
 
 | 1. Executive Summary | 2. A/B Test Head-to-Head |
 |---|---|
-| ![Executive Summary](docs/01_executive_summary.png) | ![Head-to-Head](docs/02_ab_test_head_to_head.png) |
+| ![Executive Summary](doc/01_executive_summary.png) | ![Head-to-Head](doc/02_ab_test_head_to_head.png) |
 | **3. Funnel & Drop-Off Analysis** | **4. Revenue & Monetization Impact** |
-| ![Funnel Analysis](docs/03_conversion_funnel.png) | ![Revenue Impact](docs/04_revenue_monetization.png) |
+| ![Funnel Analysis](doc/03_conversion_funnel.png) | ![Revenue Impact](doc/04_revenue_monetization.png) |
 | **5. User Acquisition & SRM Balance** | **6. Geographic Performance** |
-| ![Acquisition SRM](docs/05_user_acquisition_srm.png) | ![Geographic Performance](docs/06_geographic_performance.png) |
+| ![Acquisition SRM](doc/05_user_acquisition_srm.png) | ![Geographic Performance](doc/06_geographic_performance.png) |
 | **7. Device & Channel Lab** | **8. Event Telemetry & Order Audit** |
-| ![Device Channel Lab](docs/07_device_channel_lab.png) | ![Order Audit](docs/08_event_telemetry_audit.png) |
+| ![Device Channel Lab](doc/07_device_channel_lab.png) | ![Order Audit](doc/08_event_telemetry_audit.png) |
 
 ---
 
@@ -192,11 +192,10 @@ venv\Scripts\activate
 source venv/bin/activate
 
 pip install -r requirements.txt
-cp .env.example .env
 ```
 
 ### Environment Variables
-Store your local database credentials in `.env` (never commit `.env`; only commit `.env.example`):
+Store your local database credentials in a `.env` file (do not commit `.env`):
 
 ```env
 DB_HOST=localhost
@@ -218,13 +217,14 @@ DB_PASSWORD=your_postgres_password
 
 ```text
 ab-testing-retention-analytics/
-├── data/                                   # Raw and processed datasets
-├── src/                                    # Data generation, validation & statistical tests
-├── sql/                                    # PostgreSQL schema & analytical queries
 ├── dashboard/                              # Power BI (.pbix) report
-├── docs/                                   # 8 dashboard screenshots (01_*.png to 08_*.png)
-├── ab-testing-retention-dashboard.pdf      # Complete 8-page dashboard export
-├── .env.example                            # Placeholder environment variables
+├── data/                                   # Raw and processed datasets
+├── doc/
+│   ├── 01_executive_summary.png ... 08_event_telemetry_audit.png
+│   └── ab-testing-retention-dashboard.pdf  # Complete 8-page dashboard export
+├── reports/                                # Analytical reports & outputs
+├── sql/                                    # PostgreSQL schema & analytical queries
+├── src/                                    # Data generation, validation & statistical tests
 ├── requirements.txt                        # Python dependencies
 └── README.md                               # Project documentation
 ```
