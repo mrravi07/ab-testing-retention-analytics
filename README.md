@@ -1,245 +1,106 @@
-<div align="center">
+# Checkout redesign · A/B testing and retention
 
-# A/B Testing & User Retention Analytics (`checkout_redesign_v1`)
+**Would a redesigned checkout bring in more revenue if customers placed smaller orders?** In this simulation, the new checkout converted 334 more buyers across two equal groups of 25,000. The average order fell by $3.12, but revenue per assigned user rose by **$0.62**.
 
-**End-to-end experimentation, funnel diagnostics, and revenue impact analysis across 50,000 users, 227,150 events, and $240.52K in revenue.**
+[**View all nine pages (PDF)**](doc/ab-testing-retention-dashboard.pdf) · [**Download Power BI**](https://github.com/mrravi07/ab-testing-retention-analytics/raw/refs/heads/main/dashboard/ab-testing-retention-dashboard.pbix) · [DAX measures](dashboard/checkout.dax) · [SQL queries](sql) · [Python analysis](src)
 
-<p>
-  <img src="https://img.shields.io/badge/Python-0F172A?style=for-the-badge&logo=python&logoColor=3776AB" alt="Python"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-0F172A?style=for-the-badge&logo=postgresql&logoColor=60A5FA" alt="PostgreSQL"/>
-  <img src="https://img.shields.io/badge/Power_BI-0F172A?style=for-the-badge&logo=powerbi&logoColor=F2C811" alt="Power BI"/>
-  <img src="https://img.shields.io/badge/SciPy_%26_Statsmodels-0F172A?style=for-the-badge&logo=scipy&logoColor=38BDF8" alt="Statistics"/>
-</p>
+[![Power BI overview with conversion lift, monthly orders, device and channel comparisons, and the experiment scorecard](doc/01_executive_summary.png)](doc/ab-testing-retention-dashboard.pdf)
 
-<p>
-  <a href="./doc/ab-testing-retention-dashboard.pdf">
-    <img src="https://img.shields.io/badge/VIEW_8--PAGE_DASHBOARD_PDF-0284C7?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Dashboard PDF"/>
-  </a>
-  <a href="https://mrravi07.vercel.app">
-    <img src="https://img.shields.io/badge/LIVE_PORTFOLIO-0F172A?style=for-the-badge&logo=vercel&logoColor=38BDF8" alt="Portfolio"/>
-  </a>
-</p>
+> **Synthetic case study** · 1 November 2025 to 30 June 2026 · 50,000 users · 227,150 events · 3,752 orders
+>
+> The [simulation](src/data_generation.py) assigns users equally at signup and sets the purchase probability per eligible checkout to 12% for control and 14% for treatment. Each user can place at most one order.
 
-</div>
+## Decision
 
-> **Note:** This project uses synthetically generated e-commerce data for portfolio and analytical demonstration purposes. Results should not be interpreted as a real-world company experiment.
+**Advance the redesign to rollout review in this scenario.** The conversion increase cleared the project's 0.5 percentage point threshold, and the revenue gain remained positive across the 95% bootstrap interval. Before a real rollout, check profit margins, refunds and repeat purchases. This dataset cannot resolve those questions.
 
----
-
-## Executive Verdict
-
-The redesigned checkout experience (**Treatment**) outperformed the existing flow (**Control**) with a **statistically significant +19.54% relative lift in conversion rate** (`6.836% → 8.172%`, `p ≈ 1e-8`) and **+$15,599.89 in incremental revenue**, while maintaining a clean **50/50 Sample Ratio Mismatch (SRM)** split across all 50,000 users.
-
-| KPI | Control | Treatment | Total / Lift |
+| Outcome | Control | Treatment | Difference |
 |---|---:|---:|---:|
-| **Assigned Users (SRM 50/50)** | 25,000 | 25,000 | **50,000** |
-| **Funnel Events** | 113,629 | 113,521 | **227,150** |
-| **Completed Orders** | 1,709 | 2,043 | **3,752** (`+334 orders`) |
-| **Conversion Rate** | 6.836% | 8.172% | **+1.336 pp (+19.54% lift)** |
-| **Total Revenue** | $112,460.08 | $128,059.97 | **$240,520.05** (`+$15,599.89`) |
-| **Average Order Value (AOV)** | $65.80 | $62.68 | **$64.10** (`min $6.28 · max $466.24`) |
+| Assigned users | 25,000 | 25,000 | 0 |
+| Buyers | 1,709 | 2,043 | +334 |
+| **Purchase conversion** | **6.836%** | **8.172%** | **+1.336 pp** |
+| Checkout completion | 14.85% | 17.94% | +3.09 pp |
+| Average order value | $65.80 | $62.68 | −$3.12 |
+| **Revenue per assigned user** | **$4.50** | **$5.12** | **+$0.62** |
+| Observed revenue | $112,460.08 | $128,059.97 | +$15,599.89 |
 
----
+### Where the difference appeared
 
-## Visual Analytics & Charts
+Slightly fewer treatment users started checkout (11,388 versus 11,510), yet more completed a purchase. The [user funnel](reports/eda/funnel_summary.csv) counts each person once per stage, even if they came back several times. Across both groups, **22,898 people** generated **30,029 checkout starts**.
 
-### 1. Conversion Funnel Breakdown (227,150 Events)
+Conversion uses every assigned user as the denominator. Checkout completion uses only people who started checkout, so it helps diagnose the funnel. The primary experiment result comes from the full assigned population.
 
-```mermaid
-xychart-beta
-    title "E-Commerce Conversion Funnel (Events by Stage)"
-    x-axis ["Product View", "Add to Cart", "Checkout Started", "Purchase"]
-    y-axis "Events (Count)" 0 --> 150000
-    bar [143442, 49927, 30029, 3752]
-```
+### How strong is the evidence?
 
-- **Product View → Add to Cart:** `34.81%` (`143,442 → 49,927`)
-- **Add to Cart → Checkout Started:** `60.15%` (`49,927 → 30,029`)
-- **Checkout Started → Purchase:** `12.49%` (`30,029 → 3,752`)
-- **Overall View-to-Purchase Conversion:** `2.62%`
-
----
-
-### 2. Revenue by Country ($K)
-
-```mermaid
-xychart-beta
-    title "Total Revenue by Country ($K)"
-    x-axis ["India", "USA", "UK", "Canada", "Australia"]
-    y-axis "Revenue ($K)" 0 --> 130
-    bar [120.13, 48.06, 29.20, 22.98, 20.16]
-```
-
-| Country | Users (Share) | Control Orders | Treatment Orders | Total Revenue | Avg Order Value |
-|---|---:|---:|---:|---:|---:|
-| **India** | 24.85K (49.70%) | 853 | **1,001** | **$120.13K** | $64.80 |
-| **USA** | 10.09K (20.18%) | 365 | **406** | **$48.06K** | $62.30 |
-| **UK** | 6.12K (12.24%) | 196 | **259** | **$29.20K** | $64.20 |
-| **Canada** | 4.92K (9.85%) | 155 | **208** | **$22.98K** | $63.30 |
-| **Australia** | 4.02K (8.04%) | 140 | **169** | **$20.16K** | $65.20 |
-
----
-
-### 3. Orders Share by Device & Acquisition Channel Revenue
-
-```mermaid
-pie showData
-    title Orders Share by Device (3,752 Total Orders)
-    "Mobile (65.57%)" : 2460
-    "Desktop (26.87%)" : 1008
-    "Tablet (7.57%)" : 284
-```
-
-```mermaid
-xychart-beta
-    title "Total Revenue by Acquisition Channel ($K)"
-    x-axis ["Organic", "Paid Search", "Social", "Email", "Referral"]
-    y-axis "Revenue ($K)" 0 --> 80
-    bar [75, 56, 47, 37, 25]
-```
-
-- **Mobile Dominance:** Mobile drives **32.63K users** (`65.23%` of events) and **$158K** revenue (Treatment: `$86K` vs. Control: `$72K`). Desktop generates **$63K** and Tablet **$19K** (highest AOV at `$67.50`).
-- **Top Segment:** **Mobile + Organic** (`9,916` users, `774` orders, `$49,919.81` revenue, `$64.50` AOV).
-
----
-
-## Business Problem & Objectives
-
-Observing a higher order count in the Treatment variant is not enough to ship a product change. This workflow rigorously answers:
-
-- **Statistical Validity:** Is the 50/50 randomization intact (SRM check), and is the conversion lift statistically significant (Z-test, p-value, confidence intervals, effect size)?
-- **Monetization Trade-off:** Treatment increased order volume (+334 orders) while AOV dipped slightly ($62.68 vs. $65.80)—did net revenue per user still grow?
-- **Funnel Bottlenecks:** Where do users drop off across `product_view` → `add_to_cart` → `checkout_started` → `purchase`?
-- **Segment Consistency:** Does the lift hold across all 5 countries, 3 device types, and 5 acquisition channels?
-- **Long-Term Retention:** Does the new checkout negatively affect weekly cohort retention (tested with Holm-Bonferroni correction)?
-
----
-
-## 8-Page Power BI Dashboard Suite
-
-> **Full Interactive Report Export:** [Open 8-Page Dashboard PDF](./doc/ab-testing-retention-dashboard.pdf)
-
-| Page | Dashboard View | Key Highlights |
+| Metric | Estimate | Evidence |
 |---|---|---|
-| **1** | **Executive Summary** | Top-line KPIs, Control vs. Treatment orders & revenue, overall funnel, daily trend |
-| **2** | **A/B Test Head-to-Head** | Direct variant lift by country, device, funnel volume, and Experiment Variant Scorecard |
-| **3** | **Conversion Funnel & Drop-Off** | Stage-by-stage breakdown, channel checkout volume, Variant × Stage × Device matrix |
-| **4** | **Revenue & Monetization Impact** | Total revenue, AOV, min/max order values ($6.28–$466.24), country/device monetization |
-| **5** | **User Acquisition & SRM Balance** | Daily signup & assignment balance check (50/50 split), channel mix, cohort summary |
-| **6** | **Geographic Performance** | Country-level lift, revenue split, AOV comparison, and Country × Variant scorecard |
-| **7** | **Device & Channel Lab** | Mobile vs. Desktop vs. Tablet behavior, channel ROI, Device × Channel matrix |
-| **8** | **Event Telemetry & Order Audit** | Granular event mix share and searchable order-level attribution log (top order: `O0001844`, `$466.24`) |
+| Conversion | +19.54% relative lift | Two-sided pooled two-proportion z-test, p = 1.43 × 10⁻⁸. The unpooled 95% interval for absolute lift is +0.874 to +1.798 pp. |
+| Revenue per user | +$0.624 | 5,000 user-level bootstrap samples per arm, including non-buyers. The 95% interval is +$0.28 to +$0.96. |
+| Weekly retention | Week 4 decreased by 0.32 pp | No difference reached significance at weeks 1, 2, 4, 8 or 12 after Holm correction. The week 4 interval spans −0.91 to +0.27 pp, so some harm remains plausible. |
 
-### Dashboard Previews
+[Group metrics](reports/ab_testing/group_metrics.csv) · [Statistical results](reports/ab_testing/ab_test_results.csv) · [Retention tests](reports/cohort/retention_significance_results.csv)
 
-| 1. Executive Summary | 2. A/B Test Head-to-Head |
+## Explore the Power BI report
+
+Open the [PBIX file](dashboard/ab-testing-retention-dashboard.pbix) in Power BI Desktop. The imported snapshot works without a database connection. Try selecting **Mobile** on page 1 to compare conversion within that device group. Use page 3 to inspect checkout completion and page 9 to compare returning users.
+
+The PDF shows the default selection and the visible rows of each table. Use the PBIX for filtering, tooltips and scrolling. The statistical intervals above apply to the full sample. Treat country, device and acquisition channel comparisons as exploratory.
+
+| Pages | What to look for |
 |---|---|
-| ![Executive Summary](doc/01_executive_summary.png) | ![Head-to-Head](doc/02_ab_test_head_to_head.png) |
-| **3. Funnel & Drop-Off Analysis** | **4. Revenue & Monetization Impact** |
-| ![Funnel Analysis](doc/03_conversion_funnel.png) | ![Revenue Impact](doc/04_revenue_monetization.png) |
-| **5. User Acquisition & SRM Balance** | **6. Geographic Performance** |
-| ![Acquisition SRM](doc/05_user_acquisition_srm.png) | ![Geographic Performance](doc/06_geographic_performance.png) |
-| **7. Device & Channel Lab** | **8. Event Telemetry & Order Audit** |
-| ![Device Channel Lab](doc/07_device_channel_lab.png) | ![Order Audit](doc/08_event_telemetry_audit.png) |
+| [01 · Overview](doc/01_executive_summary.png) / [02 · Variant comparison](doc/02_ab_test_head_to_head.png) | Conversion lift, order volume and the change in average order value |
+| [03 · Purchase funnel](doc/03_conversion_funnel.png) / [04 · Revenue](doc/04_revenue_monetization.png) | People versus repeated events, checkout completion and revenue per user |
+| [05 · Acquisition](doc/05_user_acquisition_srm.png) / [06 · Countries](doc/06_geographic_performance.png) | Assignment balance and differences in market size |
+| [07 · Devices and channels](doc/07_device_channel_lab.png) / [08 · Order audit](doc/08_event_telemetry_audit.png) | Segment performance and reconciliation of purchases with individual orders |
+| [09 · Weekly retention](doc/09_weekly_retention.png) | Return rates and the shrinking number of users with enough follow-up |
 
----
+[![Weekly retention in Power BI showing the two variants, eligible populations and week 4 by device](doc/09_weekly_retention.png)](doc/09_weekly_retention.png)
 
-## Project Architecture
+**Reading the retention chart** — Week 1 starts on the Monday after signup week. A user is retained if they generate any event in the target week. Only fully observed weeks count. Each rate divides returning users by eligible users across cohorts. Later signups have less time to convert or return.
 
-```mermaid
-flowchart TD
-    A[Synthetic Raw Data<br/>Users · Assignments · Events · Orders] --> B[Data Validation<br/>Nulls · Duplicates · Integrity · 50/50 SRM Check]
-    B --> C[Exploratory Data Analysis<br/>KPIs · Funnel · Segment Splits]
-    C --> D[Statistical A/B Testing<br/>Z-Test · p-Value · CI · Effect Size]
-    C --> E[Cohort Retention Analysis<br/>Weekly Cohorts · Holm Correction]
-    D --> F[PostgreSQL Analytics Schema<br/>SQL KPI, Funnel, Segment & Cohort Views]
-    E --> F
-    F --> G[8-Page Power BI Dashboard<br/>Live PostgreSQL Connection]
-```
+## Reproduce the results
 
----
-
-## Tech Stack
-
-| Category | Tools |
-|---|---|
-| **Programming** | Python |
-| **Data Manipulation** | Pandas, NumPy |
-| **Statistics** | SciPy, Statsmodels |
-| **Visualization** | Power BI (8-page report), Matplotlib, Seaborn, Plotly |
-| **Database & SQL** | PostgreSQL, SQLAlchemy, psycopg2 |
-| **Version Control** | Git & GitHub |
-
----
-
-## Getting Started
-
-### Prerequisites
-- Python 3.9+
-- PostgreSQL 14+
-- Power BI Desktop (to open `.pbix` files)
-
-### Installation
+The [four input CSVs](data/raw) are included. The Python workflow runs independently of PostgreSQL and Power BI. Tested with Python 3.13.
 
 ```bash
-git clone [https://github.com/mrravi07/ab-testing-retention-analytics.git](https://github.com/mrravi07/ab-testing-retention-analytics.git)
+git clone https://github.com/mrravi07/ab-testing-retention-analytics.git
 cd ab-testing-retention-analytics
-
-python -m venv venv
-# Windows
-venv\Scripts\activate
-# macOS / Linux
-source venv/bin/activate
-
-pip install -r requirements.txt
+python -m venv .venv
 ```
 
-### Environment Variables
-Store your local database credentials in a `.env` file (do not commit `.env`):
+Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on macOS and Linux. Run the following from the repository root.
 
-```env
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=ab_testing_db
-DB_USER=your_postgres_user
-DB_PASSWORD=your_postgres_password
+```bash
+python -m pip install -r requirements.txt
+python src/data_validation.py
+python src/eda_analysis.py
+python src/ab_testing.py
+python src/cohort_analysis.py
+python src/retention_significance.py
+python -m pytest -q
 ```
 
-### Usage
-1. Run the Python data generation and validation scripts to build tables and verify the 50/50 SRM balance.
-2. Execute the statistical hypothesis testing and weekly cohort retention scripts.
-3. Load processed datasets into PostgreSQL and run the SQL analytical views.
-4. Open the Power BI report (`.pbix`) and refresh the PostgreSQL connection to explore all 8 pages.
+The scripts write [exploratory summaries](reports/eda), [experiment results](reports/ab_testing) and [cohort tables and heatmaps](reports/cohort). The [tests](tests/test_checkout.py) independently recalculate the scorecard, funnel and eligible retention populations from the raw data. They also check session ordering and the nine-page report structure.
+
+<details>
+<summary><strong>Optional PostgreSQL setup and Power BI refresh</strong></summary>
+
+Create an empty local database named `ab_testing_db`. The scripts use the `postgres` account on `localhost:5432` and prompt for the password. The loader creates the `analytics` schema and skips tables that already contain rows.
+
+```bash
+python src/load_postgres.py
+python src/run_sql_analysis.py
+python src/run_funnel_analysis.py
+python src/run_segment_analysis.py
+python src/run_cohort_sql.py
+```
+
+The [SQL outputs](reports/sql) provide a separate way to check the Python analysis. Power BI imports users, experiment assignments, events and orders from PostgreSQL. To refresh, open **Transform data → Data source settings**, select the PostgreSQL source, confirm your connection and credentials, then choose **Refresh**.
+
+To inspect the calculations, open **DAX Query View** and run [checkout.dax](dashboard/checkout.dax). It contains 35 measures, the five calculated column definitions in comments and a query that returns one row per variant.
+
+</details>
 
 ---
 
-## Folder Structure
-
-```text
-ab-testing-retention-analytics/
-├── dashboard/                              # Power BI (.pbix) report
-├── data/                                   # Raw and processed datasets
-├── doc/
-│   ├── 01_executive_summary.png ... 08_event_telemetry_audit.png
-│   └── ab-testing-retention-dashboard.pdf  # Complete 8-page dashboard export
-├── reports/                                # Analytical reports & outputs
-├── sql/                                    # PostgreSQL schema & analytical queries
-├── src/                                    # Data generation, validation & statistical tests
-├── requirements.txt                        # Python dependencies
-└── README.md                               # Project documentation
-```
-
----
-
-## License
-
-MIT
-
-## Author
-
-**Ravi Kumar Singh**  
-- Portfolio: https://mrravi07.vercel.app  
-- LinkedIn: https://www.linkedin.com/in/ravi-kumar-singh-99777a2a6  
-- GitHub: https://github.com/mrravi07  
-- Fiverr: https://www.fiverr.com/techno_ravi  
-- Email: techravirajput@gmail.com
+**Ravi Kumar Singh** · [Portfolio](https://mrravi07.vercel.app) · [LinkedIn](https://www.linkedin.com/in/ravi-kumar-singh-99777a2a6) · [GitHub](https://github.com/mrravi07) · [Fiverr](https://www.fiverr.com/techno_ravi) · [Email](mailto:techravirajput@gmail.com) · MIT

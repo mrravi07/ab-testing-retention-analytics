@@ -1,0 +1,134 @@
+// Run in DAX Query View with the checkout PBIX open.
+// These query-scoped definitions mirror the saved measures.
+// Calculated columns already present in the model
+// 'analytics events'[Week age] = INT((INT('analytics events'[event_timestamp]) - INT(RELATED('analytics users'[Signup Monday]))) / 7)
+// 'analytics events'[Stage] = SWITCH('analytics events'[event_name], "product_view", "1  View", "add_to_cart", "2  Cart", "checkout_started", "3  Checkout", "purchase", "4  Purchase")
+// 'analytics orders'[Month start] = DATE(YEAR('analytics orders'[order_date]), MONTH('analytics orders'[order_date]), 1)
+// 'analytics users'[Signup Monday] = 'analytics users'[signup_date] - WEEKDAY('analytics users'[signup_date], 2) + 1
+// 'analytics users'[Signup month] = DATE(YEAR('analytics users'[signup_date]), MONTH('analytics users'[signup_date]), 1)
+
+DEFINE
+    MEASURE 'analytics users'[Assigned users] =
+        COUNTROWS('analytics users')
+
+    MEASURE 'analytics users'[Purchasers] =
+        COALESCE(DISTINCTCOUNT('analytics orders'[user_id]), 0)
+
+    MEASURE 'analytics users'[Orders] =
+        COUNTROWS('analytics orders')
+
+    MEASURE 'analytics users'[Revenue] =
+        SUM('analytics orders'[revenue])
+
+    MEASURE 'analytics users'[Average order] =
+        DIVIDE([Revenue], [Orders])
+
+    MEASURE 'analytics users'[Conversion] =
+        DIVIDE([Purchasers], [Assigned users])
+
+    MEASURE 'analytics users'[Revenue per user] =
+        DIVIDE(COALESCE([Revenue], 0), [Assigned users])
+
+    MEASURE 'analytics users'[Events] =
+        COUNTROWS('analytics events')
+
+    MEASURE 'analytics users'[Events per user] =
+        DIVIDE([Events], [Stage users])
+
+    MEASURE 'analytics users'[Stage users] =
+        DISTINCTCOUNT('analytics events'[user_id])
+
+    MEASURE 'analytics users'[Reach] =
+        DIVIDE([Stage users], [Assigned users])
+
+    MEASURE 'analytics users'[Viewed] =
+        CALCULATE([Stage users], 'analytics events'[event_name] = "product_view")
+
+    MEASURE 'analytics users'[Added to cart] =
+        CALCULATE([Stage users], 'analytics events'[event_name] = "add_to_cart")
+
+    MEASURE 'analytics users'[Started checkout] =
+        CALCULATE([Stage users], 'analytics events'[event_name] = "checkout_started")
+
+    MEASURE 'analytics users'[Purchased] =
+        CALCULATE([Stage users], 'analytics events'[event_name] = "purchase")
+
+    MEASURE 'analytics users'[Checkout completion] =
+        DIVIDE([Purchased], [Started checkout])
+
+    MEASURE 'analytics users'[Largest order] =
+        MAX('analytics orders'[revenue])
+
+    MEASURE 'analytics users'[Smallest order] =
+        MIN('analytics orders'[revenue])
+
+    MEASURE 'analytics users'[Control users] =
+        CALCULATE([Assigned users], 'analytics experiment_assignments'[variant] = "Control")
+
+    MEASURE 'analytics users'[Control conversion] =
+        CALCULATE([Conversion], 'analytics experiment_assignments'[variant] = "Control")
+
+    MEASURE 'analytics users'[Control RPU] =
+        CALCULATE([Revenue per user], 'analytics experiment_assignments'[variant] = "Control")
+
+    MEASURE 'analytics users'[Treatment users] =
+        CALCULATE([Assigned users], 'analytics experiment_assignments'[variant] = "Treatment")
+
+    MEASURE 'analytics users'[Treatment conversion] =
+        CALCULATE([Conversion], 'analytics experiment_assignments'[variant] = "Treatment")
+
+    MEASURE 'analytics users'[Treatment RPU] =
+        CALCULATE([Revenue per user], 'analytics experiment_assignments'[variant] = "Treatment")
+
+    MEASURE 'analytics users'[Conversion gap] =
+        IF([Control users] > 0 && [Treatment users] > 0, 100 * ([Treatment conversion] - [Control conversion]))
+
+    MEASURE 'analytics users'[Relative lift] =
+        DIVIDE([Conversion gap], 100 * [Control conversion])
+
+    MEASURE 'analytics users'[RPU change] =
+        IF([Control users] > 0 && [Treatment users] > 0, [Treatment RPU] - [Control RPU])
+
+    MEASURE 'analytics users'[Eligible users] =
+        VAR Age = SELECTEDVALUE('analytics events'[Week age])
+        VAR Cutoff = INT(CALCULATE(MAX('analytics events'[event_timestamp]), REMOVEFILTERS()))
+        RETURN IF(Age >= 1 && Age <= 16,
+            CALCULATE([Assigned users], KEEPFILTERS('analytics users'[Signup Monday] <= Cutoff - 7 * Age - 6)))
+
+    MEASURE 'analytics users'[Returning users] =
+        VAR Age = SELECTEDVALUE('analytics events'[Week age])
+        VAR Cutoff = INT(CALCULATE(MAX('analytics events'[event_timestamp]), REMOVEFILTERS()))
+        RETURN IF([Eligible users] > 0,
+            COALESCE(CALCULATE([Stage users], KEEPFILTERS('analytics users'[Signup Monday] <= Cutoff - 7 * Age - 6)), 0))
+
+    MEASURE 'analytics users'[Retention] =
+        DIVIDE([Returning users], [Eligible users])
+
+    MEASURE 'analytics users'[Week 1] =
+        CALCULATE([Retention], 'analytics events'[Week age] = 1)
+
+    MEASURE 'analytics users'[Week 2] =
+        CALCULATE([Retention], 'analytics events'[Week age] = 2)
+
+    MEASURE 'analytics users'[Week 4] =
+        CALCULATE([Retention], 'analytics events'[Week age] = 4)
+
+    MEASURE 'analytics users'[Week 8] =
+        CALCULATE([Retention], 'analytics events'[Week age] = 8)
+
+    MEASURE 'analytics users'[Week 12] =
+        CALCULATE([Retention], 'analytics events'[Week age] = 12)
+
+EVALUATE
+    SUMMARIZECOLUMNS(
+        'analytics experiment_assignments'[variant],
+        "Users", [Assigned users],
+        "Conversion", [Conversion],
+        "Orders", [Orders],
+        "Revenue", [Revenue],
+        "RPU", [Revenue per user],
+        "AOV", [Average order],
+        "Checkout completion", [Checkout completion],
+        "Week 4 retention", [Week 4]
+    )
+ORDER BY 'analytics experiment_assignments'[variant]

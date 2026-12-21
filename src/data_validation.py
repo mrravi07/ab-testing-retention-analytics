@@ -382,14 +382,13 @@ def check_event_order_consistency(datasets):
         ["session_id", "event_timestamp"]
     )
 
-    for session_id, group in session_events.groupby("session_id"):
-        ranks = group["event_rank"].tolist()
-
-        if ranks != sorted(ranks):
-            errors.append(
-                f"Invalid funnel event sequence in session {session_id}"
-            )
-            break
+    # Compare adjacent stages only within the same session.
+    reversed_steps = session_events.groupby(
+        "session_id", sort=False
+    )["event_rank"].diff().lt(0)
+    if reversed_steps.any():
+        session_id = session_events.loc[reversed_steps, "session_id"].iloc[0]
+        errors.append(f"Invalid funnel event sequence in session {session_id}")
 
     print("Event and order checks completed.")
 
