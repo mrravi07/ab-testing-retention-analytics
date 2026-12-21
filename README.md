@@ -2,7 +2,7 @@
 
 **Would a redesigned checkout bring in more revenue if customers placed smaller orders?** In this simulation, the new checkout converted 334 more buyers across two equal groups of 25,000. The average order fell by $3.12, but revenue per assigned user rose by **$0.62**.
 
-[**View all nine pages (PDF)**](doc/ab-testing-retention-dashboard.pdf) · [**Download Power BI**](https://github.com/mrravi07/ab-testing-retention-analytics/raw/refs/heads/main/dashboard/ab-testing-retention-dashboard.pbix) · [DAX measures](dashboard/checkout.dax) · [SQL queries](sql) · [Python analysis](src)
+[**View all nine pages (PDF)**](doc/ab-testing-retention-dashboard.pdf) · [**Download Power BI**](https://github.com/mrravi07/ab-testing-retention-analytics/raw/refs/heads/main/dashboard/ab-testing-retention-dashboard.pbix) · [Refresh validation](#postgresql-refresh-validation) · [DAX measures](dashboard/checkout.dax) · [SQL queries](sql) · [Python analysis](src)
 
 [![Power BI overview with conversion lift, monthly orders, device and channel comparisons, and the experiment scorecard](doc/01_executive_summary.png)](doc/ab-testing-retention-dashboard.pdf)
 
@@ -57,6 +57,21 @@ The PDF shows the default selection and the visible rows of each table. Use the 
 [![Weekly retention in Power BI showing the two variants, eligible populations and week 4 by device](doc/09_weekly_retention.png)](doc/09_weekly_retention.png)
 
 **Reading the retention chart** — Week 1 starts on the Monday after signup week. A user is retained if they generate any event in the target week. Only fully observed weeks count. Each rate divides returning users by eligible users across cohorts. Later signups have less time to convert or return.
+
+## PostgreSQL refresh validation
+
+**Passed on 21 December 2026** · Power BI Desktop · PostgreSQL 18 · Import mode
+
+A manual refresh of the [nine-page report](dashboard/ab-testing-retention-dashboard.pbix) loaded **50,000 users**, **50,000 experiment assignments**, **227,150 events** and **3,752 orders** from the local PostgreSQL database. All four tables recorded new refresh timestamps and returned to the `Ready` state.
+
+| Check | Result | What was verified |
+|---|---:|---|
+| [DAX measures](dashboard/checkout.dax) | 35/35 ready | The model reported no measure errors after refresh. |
+| [Scorecards](reports/ab_testing/group_metrics.csv) and [purchase funnel](reports/eda/funnel_summary.csv) | 2/2 variants matched | Control and treatment matched the reference counts, conversion rates and revenue metrics. Total revenue was **$240,520.05**. |
+| [Audience segments](data/raw) | 150/150 matched | User counts, orders and revenue agreed across 2 variants × 5 countries × 3 devices × 5 channels. |
+| [Weekly retention](reports/cohort/weekly_cohort_retention.csv) | 32/32 matched | Eligible users, returning users and retention rates agreed for both variants across weeks 1–16. |
+
+The test used a working copy of the PBIX and compared the refreshed model with the repository’s CSVs. Scheduled refresh in Power BI Service remains untested.
 
 ## Reproduce the results
 
